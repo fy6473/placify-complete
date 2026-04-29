@@ -5,13 +5,13 @@ import api from '../services/api';
  * Converts a file object to a base64 string
  */
 const toBase64 = (file) => new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.readAsDataURL(file);
-    reader.onload = () => {
-        // Return only the base64 data part
-        resolve(reader.result.split(',')[1]);
-    };
-    reader.onerror = (error) => reject(error);
+  const reader = new FileReader();
+  reader.readAsDataURL(file);
+  reader.onload = () => {
+    // Return only the base64 data part
+    resolve(reader.result.split(',')[1]);
+  };
+  reader.onerror = (error) => reject(error);
 });
 
 const useAiStore = create((set) => ({
@@ -38,10 +38,10 @@ const useAiStore = create((set) => ({
       const mimeType = file.type;
 
       const response = await api.post('/parse-resume', { imageData, mimeType });
-      
+
       set({ isParsing: false, parsedData: response.data, parseError: null });
     } catch (error) {
-      const message = error.response?.data?.message || error.message || 'Failed to parse resume';
+      const message = error.response?.data?.error || error.response?.data?.message || error.message || 'Failed to parse resume';
       set({ isParsing: false, parseError: message, parsedData: null });
     }
   },
@@ -84,6 +84,11 @@ const useAiStore = create((set) => ({
    * Clears any analysis errors.
    */
   clearAnalysisError: () => set({ analysisError: null }),
+
+  /**
+   * Clears the prep guide data and error.
+   */
+  clearPrepGuideData: () => set({ prepGuideData: null, prepGuideError: null }),
 }));
 
 export default useAiStore;

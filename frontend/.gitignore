@@ -1,4 +1,16 @@
-# Logs
+# ============================================
+# ENVIRONMENT VARIABLES & SECRETS
+# ============================================
+.env
+.env.local
+.env.*.local
+.env.production.local
+.env.development.local
+.env.test.local
+
+# ============================================
+# LOGS
+# ============================================
 logs
 *.log
 npm-debug.log*
@@ -7,12 +19,26 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
+# ============================================
+# DEPENDENCIES
+# ============================================
 node_modules
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+
+# ============================================
+# BUILD OUTPUTS
+# ============================================
 dist
 dist-ssr
 *.local
+.next
+out
 
-# Editor directories and files
+# ============================================
+# EDITOR DIRECTORIES & FILES
+# ============================================
 .vscode/*
 !.vscode/extensions.json
 .idea
@@ -22,3 +48,55 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+*.swp
+*.swo
+*~
+
+# ============================================
+# IDE SPECIFIC FILES
+# ============================================
+.sublime-project
+.sublime-workspace
+.project
+.classpath
+*.c9/
+*.iml
+*.iws
+*.ipr
+
+# ============================================
+# COVERAGE & TEST
+# ============================================
+coverage/
+.nyc_output/
+.coverage
+htmlcov/
+
+# ============================================
+# CACHE & RUNTIME
+# ============================================
+.cache/
+.eslintcache
+.rpt2_cache/
+.rts2_cache_cjs/
+.rts2_cache_esm/
+.rts2_cache_umd/
+.fusebox/
+
+# ============================================
+# OPERATING SYSTEM FILES
+# ============================================
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+Desktop.ini
+
+# ============================================
+# VITE SPECIFIC
+# ============================================
+.vite/

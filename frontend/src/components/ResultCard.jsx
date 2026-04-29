@@ -6,10 +6,18 @@ import DonutChart from './DonutChart.jsx';
  */
 const ResultCard = ({ result }) => {
     if (result && result.error) {
+        const isQuotaError = result.error.toLowerCase().includes('quota') || result.error.includes('429');
+        const isDemandError = result.error.toLowerCase().includes('high demand') || result.error.toLowerCase().includes('overloaded');
+        const message = isQuotaError
+            ? 'Gemini quota is exhausted for the configured API key. Try again later or switch to another key.'
+            : isDemandError
+                ? 'Gemini is temporarily busy. Please try again in a moment.'
+            : result.error;
+
         return (
             <div className="p-4 bg-red-50 border border-red-200 rounded-md">
                 <p className="text-red-700 font-medium">Analysis Failed</p>
-                <p className="text-red-600 text-sm">{result.error}</p>
+                <p className="text-red-600 text-sm">{message}</p>
             </div>
         );
     }

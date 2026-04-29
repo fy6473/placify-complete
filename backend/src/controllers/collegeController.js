@@ -1,9 +1,84 @@
 import College from '../models/collegeModel.js';
 import dotenv from "dotenv";
-import { callGeminiVisionForParsing } from './aiController.js'; 
+import fetch from 'node-fetch';
+import { callGeminiVisionForParsing } from './aiController.js';
 dotenv.config();
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
-const GEMINI_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${GEMINI_API_KEY}`;
+const GEMINI_API_KEYS = [
+  process.env.GEMINI_API_KEY,
+  process.env.GEMINI_API_KEY2
+].filter(Boolean);
+
+if (GEMINI_API_KEYS.length === 0) {
+  throw new Error('GEMINI_API_KEY is not set. Please check your .env file.');
+}
+
+const GEMINI_MODELS = (process.env.GEMINI_RECRUITER_MODELS || 'gemini-2.5-flash-lite,gemini-2.0-flash,gemini-2.5-flash')
+  .split(',')
+  .map(model => model.trim())
+  .filter(Boolean);
+
+const fallbackRecruiterData = {
+  'guru nanak dev engineering college': [
+    {
+      name: 'Infosys',
+      website: 'https://www.infosys.com',
+      linkedin: 'https://www.linkedin.com/company/infosys',
+      positions: ['Systems Engineer', 'Software Engineer Trainee', 'Associate Consultant']
+    },
+    {
+      name: 'Tata Consultancy Services',
+      website: 'https://www.tcs.com',
+      linkedin: 'https://www.linkedin.com/company/tata-consultancy-services',
+      positions: ['Assistant System Engineer', 'Software Developer', 'Business Analyst']
+    },
+    {
+      name: 'Wipro',
+      website: 'https://www.wipro.com',
+      linkedin: 'https://www.linkedin.com/company/wipro',
+      positions: ['Project Engineer', 'Software Engineer', 'Technical Support Engineer']
+    },
+    {
+      name: 'Cognizant',
+      website: 'https://www.cognizant.com',
+      linkedin: 'https://www.linkedin.com/company/cognizant',
+      positions: ['Programmer Analyst Trainee', 'Software Engineer', 'Quality Analyst']
+    },
+    {
+      name: 'Capgemini',
+      website: 'https://www.capgemini.com',
+      linkedin: 'https://www.linkedin.com/company/capgemini',
+      positions: ['Analyst', 'Software Engineer', 'Consultant Trainee']
+    },
+    {
+      name: 'Accenture',
+      website: 'https://www.accenture.com',
+      linkedin: 'https://www.linkedin.com/company/accenture',
+      positions: ['Associate Software Engineer', 'Application Development Associate', 'Packaged App Development Associate']
+    },
+    {
+      name: 'Tech Mahindra',
+      website: 'https://www.techmahindra.com',
+      linkedin: 'https://www.linkedin.com/company/tech-mahindra',
+      positions: ['Software Engineer', 'Associate Software Engineer', 'Network Engineer']
+    },
+    {
+      name: 'HCLTech',
+      website: 'https://www.hcltech.com',
+      linkedin: 'https://www.linkedin.com/company/hcltech',
+      positions: ['Graduate Engineer Trainee', 'Software Developer', 'Technical Analyst']
+    }
+  ]
+};
+
+const normalizeCollegeName = (collegeName) => collegeName.trim().toLowerCase().replace(/\s+/g, ' ');
+
+const parseGeminiErrorMessage = (errorBody) => {
+  try {
+    return JSON.parse(errorBody)?.error?.message || errorBody;
+  } catch {
+    return errorBody;
+  }
+};
 
 /**
  * Fetches company data from the Gemini API.
@@ -22,43 +97,64 @@ async function fetchFromGemini(collegeName) {
 
   const payload = {
     contents: [{ parts: [{ text: userQuery }] }],
-    tools: [{ "google_search": {} }], // Use Google Search for grounded, real-time data
     systemInstruction: {
       parts: [{ text: systemInstruction }]
     },
+    generationConfig: {
+      responseMimeType: "application/json",
+      temperature: 0.3
+    }
   };
 
-  try {
-    const response = await fetch(GEMINI_API_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
+  let lastError;
 
-    if (!response.ok) {
-      const errorBody = await response.text();
-      throw new Error(`Gemini API request failed: ${response.status} ${errorBody}`);
+  for (const model of GEMINI_MODELS) {
+    for (const [keyIndex, apiKey] of GEMINI_API_KEYS.entries()) {
+      try {
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+        const response = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        if (!response.ok) {
+          const errorBody = await response.text();
+          const message = parseGeminiErrorMessage(errorBody);
+          lastError = new Error(`Gemini ${model} key ${keyIndex + 1} failed: ${response.status} ${message}`);
+          console.error(lastError.message);
+          continue;
+        }
+
+        const result = await response.json();
+        const rawText = result.candidates?.[0]?.content?.parts?.[0]?.text;
+
+        if (!rawText) {
+          throw new Error(`Invalid response structure from Gemini model ${model}.`);
+        }
+
+        const jsonText = rawText.replace(/```json|```/g, '').trim();
+        const companiesData = JSON.parse(jsonText);
+
+        if (!Array.isArray(companiesData)) {
+          throw new Error('Gemini returned JSON, but not a company array.');
+        }
+
+        return companiesData;
+      } catch (error) {
+        lastError = error;
+        console.error('Error fetching from Gemini or parsing JSON:', error.message);
+      }
     }
-
-    const result = await response.json();
-    const candidate = result.candidates?.[0];
-    
-    if (!candidate || !candidate.content?.parts?.[0]?.text) {
-      throw new Error('Invalid response structure from Gemini API.');
-    }
-
-    // Clean the text response which might be wrapped in markdown
-    const rawText = candidate.content.parts[0].text;
-    const jsonText = rawText.replace(/```json|```/g, '').trim();
-
-    // Parse the cleaned JSON text
-    const companiesData = JSON.parse(jsonText);
-    return companiesData;
-
-  } catch (error) {
-    console.error('Error fetching from Gemini or parsing JSON:', error);
-    throw new Error('Failed to get data from AI service.');
   }
+
+  const fallbackData = fallbackRecruiterData[normalizeCollegeName(collegeName)];
+  if (fallbackData) {
+    console.warn(`Gemini unavailable. Using fallback recruiter data for ${collegeName}.`);
+    return fallbackData;
+  }
+
+  throw lastError || new Error('Failed to get data from AI service.');
 }
 
 /**
@@ -67,11 +163,13 @@ async function fetchFromGemini(collegeName) {
  * @access  Public
  */
 export const getCompanies = async (req, res) => {
-  const { collegeName } = req.body;
+  const collegeName = req.body.collegeName?.trim();
 
   if (!collegeName) {
     return res.status(400).json({ error: 'College name is required.' });
   }
+
+  const normalizedCollegeName = normalizeCollegeName(collegeName);
 
   // Cache duration: 1 day
   const CACHE_DURATION_MS = 24 * 60 * 60 * 1000;
@@ -79,7 +177,7 @@ export const getCompanies = async (req, res) => {
 
   try {
     // 1. Check cache
-    const cachedData = await College.findOne({ name: collegeName });
+    const cachedData = await College.findOne({ name: normalizedCollegeName });
 
     if (cachedData && (now - cachedData.updatedAt < CACHE_DURATION_MS)) {
       // 2. Cache Hit: Return cached data
@@ -92,7 +190,7 @@ export const getCompanies = async (req, res) => {
 
     // 4. Save new data to cache (upsert)
     const updatedCollege = await College.findOneAndUpdate(
-      { name: collegeName },
+      { name: normalizedCollegeName },
       { companies: companiesData, updatedAt: new Date() },
       { new: true, upsert: true }
     );
@@ -102,7 +200,10 @@ export const getCompanies = async (req, res) => {
 
   } catch (error) {
     console.error('Error in /api/get-companies:', error.message);
-    res.status(500).json({ error: 'An internal server error occurred.' });
+    res.status(503).json({
+      error: 'Recruiter data is temporarily unavailable. Please try again in a moment.',
+      details: error.message
+    });
   }
 };
 
@@ -146,7 +247,7 @@ const aiParsingPrompt = `You are a data entry specialist. Parse the entire attac
 - Ensure 'qId' is unique for each question within its round.`;
 export const uploadPlacementData = async (req, res) => {
   const { collegeName } = req.body;
-  
+
   if (!req.file) {
     return res.status(400).json({ message: 'No file uploaded.' });
   }
@@ -156,7 +257,7 @@ export const uploadPlacementData = async (req, res) => {
 
   try {
     console.log(`Received file for ${collegeName}. Sending to AI for parsing...`);
-    
+
     // 1. Call AI to parse the file
     const parsedData = await callGeminiVisionForParsing(
       req.file.buffer,
@@ -168,22 +269,22 @@ export const uploadPlacementData = async (req, res) => {
     if (!parsedData || !parsedData.rounds) {
       throw new Error('AI failed to return valid data. Check file format.');
     }
-    
+
     console.log(`AI parsing successful. Saving ${parsedData.rounds.length} rounds to DB.`);
 
     // 2. Save the structured JSON to the college's record
     const updatedCollege = await College.findOneAndUpdate(
       { name: collegeName },
-      { 
+      {
         $set: { placementData: parsedData.rounds }
       },
       { new: true, upsert: true } // Create the college if it doesn't exist
     );
 
-    res.json({ 
-      success: true, 
+    res.json({
+      success: true,
       message: `Successfully saved ${parsedData.rounds.length} rounds for ${updatedCollege.name}.`,
-      data: updatedCollege.placementData 
+      data: updatedCollege.placementData
     });
 
   } catch (error) {

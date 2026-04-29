@@ -23,7 +23,6 @@ const ProfileForm = ({ onProfileSave }) => {
   // Do not return a new object from the selector.
   const parsedData = useAiStore((state) => state.parsedData);
   const clearParsedData = useAiStore((state) => state.clearParsedData);
-  const parseError = useAiStore((state) => state.parseError);
 
   // Effect to auto-fill form when resume data is parsed
   useEffect(() => {
@@ -39,14 +38,6 @@ const ProfileForm = ({ onProfileSave }) => {
       setSaveMessage({ text: 'Resume parsed! Please review and save.', isError: false });
     }
   }, [parsedData, clearParsedData]);
-
-  // Effect to show parsing errors
-  useEffect(() => {
-    if (parseError) {
-      setSaveMessage({ text: parseError, isError: true });
-    }
-    // This effect should only run when parseError changes.
-  }, [parseError]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;

@@ -65,12 +65,12 @@ export const generateSuggestions = async (req, res) => {
     // 2. Call Gemini AI
     console.log("⚠️ Suggestions: Cache Miss. Calling Gemini...");
     const userQuery = `Student Profile: Year: ${year}, Branch: ${branch}, Skills: ${skills || 'General'}. Suggest helpful tools and prompts.`;
-    
+
     // --- **** START: THIS IS THE FIX **** ---
     // Changed model from 'gemini-1.5-flash' to 'gemini-2.5-flash-preview-09-2025'
-    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${GEMINI_API_KEY}`;
+    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`;
     // --- **** END: THIS IS THE FIX **** ---
-    
+
     const response = await fetch(apiUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -82,7 +82,7 @@ export const generateSuggestions = async (req, res) => {
     });
 
     const result = await response.json();
-    
+
     // Improved Error Handling
     if (result.error) {
       console.error('Gemini API Error:', result.error.message);
@@ -96,11 +96,11 @@ export const generateSuggestions = async (req, res) => {
       throw new Error("AI response invalid: No candidates returned.");
     }
     if (!result.candidates[0].content || !result.candidates[0].content.parts || !result.candidates[0].content.parts[0].text) {
-       console.error('AI Response Invalid Structure:', result.candidates[0]);
-       if (result.candidates[0].finishReason === "SAFETY") {
-         throw new Error("AI response blocked for safety reasons.");
-       }
-       throw new Error("AI response invalid: Candidate content is missing or empty.");
+      console.error('AI Response Invalid Structure:', result.candidates[0]);
+      if (result.candidates[0].finishReason === "SAFETY") {
+        throw new Error("AI response blocked for safety reasons.");
+      }
+      throw new Error("AI response invalid: Candidate content is missing or empty.");
     }
     // End Improved Error Handling
 
@@ -117,9 +117,9 @@ export const generateSuggestions = async (req, res) => {
 
   } catch (error) {
     console.error("Suggestion Error:", error.message);
-    res.status(500).json({ 
+    res.status(500).json({
       message: "Failed to generate suggestions.",
-      error: error.message 
+      error: error.message
     });
   }
 };

@@ -2,7 +2,7 @@ import axios from 'axios';
 import dotenv from "dotenv";
 dotenv.config();
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
-const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent';
+const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
 
 /**
  * Generate a solution for a coding question using Gemini AI
@@ -12,21 +12,21 @@ export const generateSolution = async (req, res) => {
     const { questionTitle, questionProblem, language } = req.body;
 
     if (!questionTitle || !questionProblem) {
-      return res.status(400).json({ 
-        message: 'Question title and problem are required' 
+      return res.status(400).json({
+        message: 'Question title and problem are required'
       });
     }
 
     if (!GEMINI_API_KEY || GEMINI_API_KEY === 'your_gemini_api_key_here') {
-      return res.status(503).json({ 
+      return res.status(503).json({
         message: 'AI solution generation not configured. Please set GEMINI_API_KEY in environment.',
         solution: null
       });
     }
 
     // Create the prompt for Gemini
- // Create the prompt for Gemini
-   // ... inside generateSolution in aiSolutionController.js
+    // Create the prompt for Gemini
+    // ... inside generateSolution in aiSolutionController.js
 
     // Create the prompt for Gemini
     const languageLabel = language || 'JavaScript';
@@ -94,8 +94,8 @@ The problem states the array has \`n\` distinct numbers from the range \`0\` to 
     );
 
     // Extract the solution from Gemini response
-    const solution = response.data?.candidates?.[0]?.content?.parts?.[0]?.text || 
-                    'Failed to generate solution';
+    const solution = response.data?.candidates?.[0]?.content?.parts?.[0]?.text ||
+      'Failed to generate solution';
 
     return res.status(200).json({
       success: true,
@@ -106,7 +106,7 @@ The problem states the array has \`n\` distinct numbers from the range \`0\` to 
 
   } catch (error) {
     console.error('Error generating solution:', error.message);
-    
+
     if (error.response?.status === 429) {
       return res.status(429).json({
         message: 'Rate limit exceeded. Please try again later.',
@@ -162,7 +162,7 @@ export const explainSolution = async (req, res) => {
     }
 
     if (!GEMINI_API_KEY || GEMINI_API_KEY === 'your_gemini_api_key_here') {
-      return res.status(503).json({ 
+      return res.status(503).json({
         message: 'AI explanation not available. Please set GEMINI_API_KEY.',
       });
     }
@@ -201,8 +201,8 @@ Provide:
       }
     );
 
-    const explanation = response.data?.candidates?.[0]?.content?.parts?.[0]?.text || 
-                       'Failed to generate explanation';
+    const explanation = response.data?.candidates?.[0]?.content?.parts?.[0]?.text ||
+      'Failed to generate explanation';
 
     return res.status(200).json({
       success: true,
